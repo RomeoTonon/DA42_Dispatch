@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DA42 Dispatch – mass & balance and performance</title>
+<title>NewCAG dispatch – DA42</title>
+<script>(function(){try{var q=location.search||'';
+if(/type=DA42/i.test(q)){localStorage.setItem('newcag-type','DA42');}
+else if(localStorage.getItem('newcag-type')==='DA40'){location.replace('da40.html');}
+else{localStorage.setItem('newcag-type','DA42');}}catch(e){}})();</script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
@@ -37,6 +42,11 @@ a{color:inherit}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:#16233B;color:#fff}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .top{background:#070B11}}
 :root[data-theme="dark"] .top{background:#070B11}
+
+.type-sw{display:flex;border:1px solid #ffffff40;border-radius:8px;overflow:hidden;flex:none}
+.type-sw a{padding:7px 12px;color:#ffffffc0;text-decoration:none;font:700 15px/1.1 "Barlow Semi Condensed","Barlow",system-ui,sans-serif;letter-spacing:.02em}
+.type-sw a[aria-current="page"]{background:#fff;color:#16233B}
+.type-sw a:not([aria-current]):hover{background:#ffffff1f;color:#fff}
 .top-in{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .reg{font:700 22px/1 var(--f-num);letter-spacing:.02em}
 .reg small{display:block;font:500 12px/1.2 var(--f-ui);opacity:.7;letter-spacing:0}
@@ -170,6 +180,7 @@ footer.site .disc b{color:var(--warn)}
 <body>
 <header class="top">
   <div class="top-in">
+    <div class="type-sw" role="group" aria-label="Aircraft type"><a href="index.html?type=DA42" aria-current="page">DA42</a><a href="da40.html">DA40 D</a><a href="navlog.html">IFR navlog</a></div>
     <div class="reg" id="hdr-reg">F-GUPM<small>DA42</small></div>
     <select id="ac" aria-label="Aircraft"></select>
     <div class="status go" id="status"><i></i><span>GO</span></div>
@@ -292,12 +303,13 @@ footer.site .disc b{color:var(--warn)}
     <div class="adsb"><iframe id="adsb" title="ADS-B Exchange live map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
   </div>
   <div class="fleet" id="fleet"></div>
+  <p class="hint">The DA40 D fleet (mass and balance, links) is on the <a href="da40.html">DA40 D page</a>.</p>
 </section>
 </main>
 
 <footer class="site">
   <div class="disc"><b>Warning.</b> For training and planning only. Chart values are digitised from the DA42 AFM (Doc. 7.01.06-E Rev. 4, OÄM 42-102) and can differ slightly from the printed charts. Runway data comes from OurAirports and must be checked against the current AIP or VAC. The pilot in command remains solely responsible for verifying mass, balance and performance with the current approved AFM before every flight.</div>
-  <div>© 2026 Roméo Tonon</div>
+  <div>NewCAG dispatch – DA42 and <a href="da40.html">DA40 D</a> · © 2026 Roméo Tonon</div>
 </footer>
 
 <script>
@@ -415,7 +427,7 @@ const DEFAULT = { ac:'F-GUPM', custBem:'', custArm:'', fl:'', fr:'', rl:'', rr:'
   ad:{ dep:AD0(), dest:AD0(), alt:AD0() } };
 let S;
 try { S = JSON.parse(localStorage.getItem('da42-dispatch-en') || 'null'); } catch(e) { S = null; }
-if (!S || !S.ad || !S.fl8) S = structuredClone(DEFAULT);
+if (!S || !S.ad || !S.fl8) S = JSON.parse(JSON.stringify(DEFAULT));
 const save = () => { try { localStorage.setItem('da42-dispatch-en', JSON.stringify(S)); } catch(e) {} };
 const num = v => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? x : 0; };
 const has = v => String(v ?? '').trim() !== '' && isFinite(parseFloat(String(v).replace(',', '.')));
@@ -845,7 +857,8 @@ function showAdsb(reg){
   $('#adsb').src = `https://globe.adsbexchange.com/?reg=${encodeURIComponent(reg)}&zoom=8&hideSidebar&hideButtons`;
 }
 function renderFleet(){
-  $('#fleet-pick').innerHTML = AC.filter(a=>a.bem).map(a => `<button class="btn sm" data-reg="${a.reg}">${a.reg}</button>`).join('');
+  const grp = (t, regs) => `<span class="hint" style="margin:0 2px 0 6px">${t}</span>` + regs.map(r => `<button class="btn sm" data-reg="${r}">${r}</button>`).join('');
+  $('#fleet-pick').innerHTML = grp('DA42', AC.filter(a=>a.bem).map(a=>a.reg)) + grp('DA40 D', ['F-GUPL', 'F-GUVM', 'F-GXNC', 'F-HABM', 'F-HABP', 'F-HABQ', 'F-HYOP', 'F-HYOU']);
   document.querySelectorAll('#fleet-pick button').forEach(b => b.onclick = () => showAdsb(b.dataset.reg));
   $('#fleet').innerHTML = AC.filter(a=>a.bem).map(a => { const r = a.reg.toLowerCase(), c = a.reg.replace('-','');
     return `<div class="card plane"><div class="reg2">${a.reg}</div><div class="hint" style="margin:0">DA42 · BEM ${f1(a.bem)} kg · arm ${f3(a.mom/a.bem)} m</div>
@@ -1028,7 +1041,7 @@ function bind(){
     update(); window.scrollTo(0,0);
   });
   $('#print').onclick = () => { update(); window.print(); };
-  $('#reset').onclick = () => { if (confirm('Clear every entry?')) { S = structuredClone(DEFAULT); bind(); update(); } };
+  $('#reset').onclick = () => { if (confirm('Clear every entry?')) { S = JSON.parse(JSON.stringify(DEFAULT)); bind(); update(); } };
   renderFleet();
 }
 window.addEventListener('beforeprint', () => { const s = $('#s-pack'); if (s.hidden) { const mb = calcMB(); renderPack(mb, P, $('#status span').textContent); } });
